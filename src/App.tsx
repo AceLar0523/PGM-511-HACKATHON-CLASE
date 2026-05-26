@@ -1,121 +1,98 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import { useMemo, useState } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createAvatar } from '@dicebear/core'
+import { personas } from '@dicebear/collection'
+import { Avatar } from 'react-native-nice-avatar'
+import {
+  AvatarControlsPanel,
+  AvatarViewport3D,
+  BACKGROUNDS,
+  EYES,
+  HAIR,
+  INITIAL_CONFIG,
+  MOUTHS,
+  SHIRTS,
+  SKINS,
+  nextInList,
+  randomItem,
+  randomSeed,
+  toDataUri,
+  type AvatarConfig,
+} from './components/avatar'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [config, setConfig] = useState<AvatarConfig>(INITIAL_CONFIG)
+  const [diceSeed, setDiceSeed] = useState('alex-3d')
+  const [autoRotate, setAutoRotate] = useState(true)
+
+  const svgMarkup = useMemo(() => renderToStaticMarkup(<Avatar {...config} />), [config])
+  const avatarTexture = useMemo(() => toDataUri(svgMarkup), [svgMarkup])
+
+  const diceSvg = useMemo(
+    () =>
+      createAvatar(personas, {
+        seed: diceSeed,
+        size: 128,
+        radius: 20,
+        backgroundColor: ['f7d9a5', '8cb6d9', 'd98ca8', 'a6c18f'],
+      }).toString(),
+    [diceSeed],
+  )
+  const diceTexture = useMemo(() => toDataUri(diceSvg), [diceSvg])
+
+  const randomize = () => {
+    setConfig((prev) => ({
+      ...prev,
+      eyesType: randomItem(EYES),
+      mouthType: randomItem(MOUTHS),
+      hairType: randomItem(HAIR),
+      skinColor: randomItem(SKINS),
+      shirtColor: randomItem(SHIRTS),
+      backgroundColor: randomItem(BACKGROUNDS),
+    }))
+    setDiceSeed(randomSeed('seed'))
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+    <main className="avatar-lab">
+      <header className="lab-header">
+        <h1>Avatar 3D con DiceBear + react-native-nice-avatar</h1>
+        <p>
+          El rostro se genera con react-native-nice-avatar y se proyecta como textura en una escena 3D. DiceBear aporta un sello
+          visual dinámico con seed editable.
+        </p>
+      </header>
+
+      <section className="lab-grid">
+        <AvatarViewport3D
+          avatarTexture={avatarTexture}
+          diceTexture={diceTexture}
+          shirtColor={config.shirtColor}
+          autoRotate={autoRotate}
+        />
+
+        <AvatarControlsPanel
+          config={config}
+          autoRotate={autoRotate}
+          diceTexture={diceTexture}
+          onNextEyes={() => setConfig((prev) => ({ ...prev, eyesType: nextInList(EYES, prev.eyesType) }))}
+          onNextMouth={() => setConfig((prev) => ({ ...prev, mouthType: nextInList(MOUTHS, prev.mouthType) }))}
+          onNextHair={() => setConfig((prev) => ({ ...prev, hairType: nextInList(HAIR, prev.hairType) }))}
+          onNextSkinAndBackground={() =>
+            setConfig((prev) => ({
+              ...prev,
+              skinColor: nextInList(SKINS, prev.skinColor),
+              backgroundColor: nextInList(BACKGROUNDS, prev.backgroundColor),
+            }))
+          }
+          onNextShirt={() => setConfig((prev) => ({ ...prev, shirtColor: nextInList(SHIRTS, prev.shirtColor) }))}
+          onToggleRotate={() => setAutoRotate((prev) => !prev)}
+          onNewDiceSeed={() => setDiceSeed(randomSeed('dice'))}
+          onRandomize={randomize}
+        />
       </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </main>
   )
 }
 
