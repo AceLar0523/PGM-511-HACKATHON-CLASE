@@ -1,94 +1,79 @@
-import { useMemo, useState } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { createAvatar } from '@dicebear/core'
-import { personas } from '@dicebear/collection'
-import { Avatar } from 'react-native-nice-avatar'
+/**
+ * App.tsx  —  Avatar 3D
+ *
+ * Integra AvatarViewport3D + AvatarControlsPanel con estado central (AvatarConfig).
+ * Sin dependencias de DiceBear ni nice-avatar: el personaje 3D es la única preview.
+ */
+
+import { useState } from 'react'
 import {
-  AvatarControlsPanel,
   AvatarViewport3D,
-  BACKGROUNDS,
+  AvatarControlsPanel,
   EYES,
-  HAIR,
-  INITIAL_CONFIG,
   MOUTHS,
-  SHIRTS,
-  SKINS,
+  HAIRS,
+  EYE_COLORS,
+  HAIR_COLORS,
+  SKIN_COLORS,
+  SHIRT_COLORS,
+  INITIAL_CONFIG,
   nextInList,
   randomItem,
-  randomSeed,
-  toDataUri,
   type AvatarConfig,
 } from './components/avatar'
 import './App.css'
 
 function App() {
   const [config, setConfig] = useState<AvatarConfig>(INITIAL_CONFIG)
-  const [diceSeed, setDiceSeed] = useState('alex-3d')
   const [autoRotate, setAutoRotate] = useState(true)
 
-  const svgMarkup = useMemo(() => renderToStaticMarkup(<Avatar {...config} />), [config])
-  const avatarTexture = useMemo(() => toDataUri(svgMarkup), [svgMarkup])
+  const update = (partial: Partial<AvatarConfig>) =>
+    setConfig((prev) => ({ ...prev, ...partial }))
 
-  const diceSvg = useMemo(
-    () =>
-      createAvatar(personas, {
-        seed: diceSeed,
-        size: 128,
-        radius: 20,
-        backgroundColor: ['f7d9a5', '8cb6d9', 'd98ca8', 'a6c18f'],
-      }).toString(),
-    [diceSeed],
-  )
-  const diceTexture = useMemo(() => toDataUri(diceSvg), [diceSvg])
-
-  const randomize = () => {
-    setConfig((prev) => ({
-      ...prev,
-      eyesType: randomItem(EYES),
-      mouthType: randomItem(MOUTHS),
-      hairType: randomItem(HAIR),
-      skinColor: randomItem(SKINS),
-      shirtColor: randomItem(SHIRTS),
-      backgroundColor: randomItem(BACKGROUNDS),
-    }))
-    setDiceSeed(randomSeed('seed'))
-  }
+  const randomize = () =>
+    update({
+      eyesType:   randomItem(EYES),
+      eyeColor:   randomItem(EYE_COLORS),
+      mouthType:  randomItem(MOUTHS),
+      hairStyle:  randomItem(HAIRS),
+      hairColor:  randomItem(HAIR_COLORS),
+      skinColor:  randomItem(SKIN_COLORS),
+      shirtColor: randomItem(SHIRT_COLORS),
+      hasBeard:   Math.random() > 0.6,
+    })
 
   return (
     <main className="avatar-lab">
       <header className="lab-header">
-        <h1>Avatar 3D con DiceBear + react-native-nice-avatar</h1>
-        <p>
-          El rostro se genera con react-native-nice-avatar y se proyecta como textura en una escena 3D. DiceBear aporta un sello
-          visual dinámico con seed editable.
-        </p>
+        <h1>Avatar 3D: Alexis Mujica y Gisselle Severich</h1>
+        <p>HITO 4</p>
       </header>
 
       <section className="lab-grid">
         <AvatarViewport3D
-          avatarTexture={avatarTexture}
-          diceTexture={diceTexture}
+          skinColor={config.skinColor}
+          hairColor={config.hairColor}
           shirtColor={config.shirtColor}
+          eyeColor={config.eyeColor}
+          eyesType={config.eyesType}
+          mouthType={config.mouthType}
+          hairStyle={config.hairStyle}
+          hasBeard={config.hasBeard}
           autoRotate={autoRotate}
         />
 
         <AvatarControlsPanel
           config={config}
           autoRotate={autoRotate}
-          diceTexture={diceTexture}
-          onNextEyes={() => setConfig((prev) => ({ ...prev, eyesType: nextInList(EYES, prev.eyesType) }))}
-          onNextMouth={() => setConfig((prev) => ({ ...prev, mouthType: nextInList(MOUTHS, prev.mouthType) }))}
-          onNextHair={() => setConfig((prev) => ({ ...prev, hairType: nextInList(HAIR, prev.hairType) }))}
-          onNextSkinAndBackground={() =>
-            setConfig((prev) => ({
-              ...prev,
-              skinColor: nextInList(SKINS, prev.skinColor),
-              backgroundColor: nextInList(BACKGROUNDS, prev.backgroundColor),
-            }))
-          }
-          onNextShirt={() => setConfig((prev) => ({ ...prev, shirtColor: nextInList(SHIRTS, prev.shirtColor) }))}
-          onToggleRotate={() => setAutoRotate((prev) => !prev)}
-          onNewDiceSeed={() => setDiceSeed(randomSeed('dice'))}
+          onNextEyes={()      => update({ eyesType:  nextInList(EYES,        config.eyesType)  })}
+          onNextMouth={()     => update({ mouthType: nextInList(MOUTHS,      config.mouthType) })}
+          onNextHair={()      => update({ hairStyle: nextInList(HAIRS,       config.hairStyle) })}
+          onNextEyeColor={()  => update({ eyeColor:  nextInList(EYE_COLORS,  config.eyeColor)  })}
+          onNextSkin={()      => update({ skinColor:  nextInList(SKIN_COLORS,  config.skinColor)  })}
+          onNextHairColor={() => update({ hairColor:  nextInList(HAIR_COLORS,  config.hairColor)  })}
+          onNextShirt={()     => update({ shirtColor: nextInList(SHIRT_COLORS, config.shirtColor) })}
+          onToggleRotate={()  => setAutoRotate((prev) => !prev)}
+          onToggleBeard={()   => update({ hasBeard: !config.hasBeard })}
           onRandomize={randomize}
         />
       </section>

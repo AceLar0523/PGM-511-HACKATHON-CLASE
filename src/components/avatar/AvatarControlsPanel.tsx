@@ -1,80 +1,145 @@
-import { Avatar } from 'react-native-nice-avatar'
-import type { AvatarConfig } from './avatarConfig'
+/**
+ * AvatarControlsPanel.tsx
+ *
+ * Panel de controles del avatar.
+ * Versión simplificada: sin cejas, sin gafas, sin fondo variable.
+ * Los ojos tienen selector de color de iris.
+ */
+
+import type { EyesType, MouthType, HairStyle } from './AvatarHead3D'
+
+export type { EyesType, MouthType, HairStyle }
+
+// ─── Tipos ────────────────────────────────────────────────────────────────────
+
+export type AvatarConfig = {
+  skinColor:  string
+  hairColor:  string
+  shirtColor: string
+  eyeColor:   string
+  eyesType:   EyesType
+  mouthType:  MouthType
+  hairStyle:  HairStyle
+  hasBeard:   boolean
+}
 
 type AvatarControlsPanelProps = {
-  config: AvatarConfig
-  autoRotate: boolean
-  diceTexture: string
-  onNextEyes: () => void
-  onNextMouth: () => void
-  onNextHair: () => void
-  onNextSkinAndBackground: () => void
-  onNextShirt: () => void
-  onToggleRotate: () => void
-  onNewDiceSeed: () => void
-  onRandomize: () => void
+  config:          AvatarConfig
+  autoRotate:      boolean
+  onNextEyes:      () => void
+  onNextMouth:     () => void
+  onNextHair:      () => void
+  onNextEyeColor:  () => void
+  onNextSkin:      () => void
+  onNextShirt:     () => void
+  onNextHairColor: () => void
+  onToggleRotate:  () => void
+  onToggleBeard:   () => void
+  onRandomize:     () => void
 }
+
+// ─── Labels ───────────────────────────────────────────────────────────────────
+
+const EYES_LABELS:  Record<EyesType,  string> = { Normal: 'Normal', Guiño: 'Guiño', Alegre: 'Alegre', Triste: 'Triste' }
+const MOUTH_LABELS: Record<MouthType, string> = { Sonrisa: 'Sonrisa', Risa: 'Risa', Triste: 'Triste', Beso: 'Beso', Abierta: 'Abierta' }
+const HAIR_LABELS:  Record<HairStyle, string> = { Normal: 'Normal', Corto: 'Corto', Largo: 'Largo', Mohawk: 'Mohawk', Pixie: 'Pixie', Calvo: 'Calvo' }
+
+// ─── Componente ───────────────────────────────────────────────────────────────
 
 export function AvatarControlsPanel({
   config,
   autoRotate,
-  diceTexture,
   onNextEyes,
   onNextMouth,
   onNextHair,
-  onNextSkinAndBackground,
+  onNextEyeColor,
+  onNextSkin,
   onNextShirt,
+  onNextHairColor,
   onToggleRotate,
-  onNewDiceSeed,
+  onToggleBeard,
   onRandomize,
 }: AvatarControlsPanelProps) {
   return (
-    <aside className="controls-card">
-      <h2>Controles del avatar</h2>
+    <aside className="controls-card" aria-label="Controles del avatar">
+      <h2>Personalizar avatar</h2>
 
-      <div className="button-row">
-        <button type="button" onClick={onNextEyes}>
-          Cambiar ojos
-        </button>
-        <button type="button" onClick={onNextMouth}>
-          Cambiar boca
-        </button>
-        <button type="button" onClick={onNextHair}>
-          Cambiar pelo
-        </button>
-      </div>
-
-      <div className="button-row">
-        <button type="button" onClick={onNextSkinAndBackground}>
-          Piel y fondo
-        </button>
-        <button type="button" onClick={onNextShirt}>
-          Camisa
-        </button>
-        <button type="button" onClick={onToggleRotate}>
-          {autoRotate ? 'Pausar giro' : 'Activar giro'}
-        </button>
-      </div>
-
-      <div className="button-row">
-        <button type="button" onClick={onNewDiceSeed}>
-          Nuevo seed DiceBear
-        </button>
-        <button type="button" onClick={onRandomize}>
-          Aleatorio total
-        </button>
-      </div>
-
-      <div className="preview">
-        <div className="preview-item">
-          <h3>Motor react-native-nice-avatar</h3>
-          <Avatar {...config} />
+      {/* ── Rasgos ──────────────────────────────────────── */}
+      <section className="control-group">
+        <h3>Rasgos</h3>
+        <div className="button-row">
+          <button type="button" onClick={onNextEyes}>
+            👁 Ojos · <em>{EYES_LABELS[config.eyesType]}</em>
+          </button>
+          <button type="button" onClick={onNextMouth}>
+            👄 Boca · <em>{MOUTH_LABELS[config.mouthType]}</em>
+          </button>
         </div>
-        <div className="preview-item">
-          <h3>Preview DiceBear</h3>
-          <img src={diceTexture} alt="Preview DiceBear" width={96} height={96} />
+        <div className="button-row">
+          <button type="button" onClick={onNextHair}>
+            💇 Pelo · <em>{HAIR_LABELS[config.hairStyle]}</em>
+          </button>
+          <button type="button" onClick={onNextEyeColor}>
+            <span className="color-dot" style={{ background: config.eyeColor }} />
+            Color iris
+          </button>
         </div>
-      </div>
+      </section>
+
+      {/* ── Colores ─────────────────────────────────────── */}
+      <section className="control-group">
+        <h3>Colores</h3>
+        <div className="button-row">
+          <button type="button" onClick={onNextSkin}>
+            <span className="color-dot" style={{ background: config.skinColor }} />
+            Piel
+          </button>
+          <button type="button" onClick={onNextHairColor}>
+            <span className="color-dot" style={{ background: config.hairColor }} />
+            Cabello
+          </button>
+          <button type="button" onClick={onNextShirt}>
+            <span className="color-dot" style={{ background: config.shirtColor }} />
+            Camiseta
+          </button>
+        </div>
+      </section>
+
+      {/* ── Extras ──────────────────────────────────────── */}
+      <section className="control-group">
+        <h3>Extras</h3>
+        <div className="button-row">
+          <button
+            type="button"
+            onClick={onToggleBeard}
+            className={config.hasBeard ? 'active' : ''}
+          >
+            🧔 {config.hasBeard ? 'Quitar barba' : 'Agregar barba'}
+          </button>
+          <button type="button" onClick={onToggleRotate}>
+            {autoRotate ? '⏸ Pausar giro' : '▶ Activar giro'}
+          </button>
+        </div>
+        <div className="button-row">
+          <button type="button" className="btn-random" onClick={onRandomize}>
+            🎲 Aleatorio total
+          </button>
+        </div>
+      </section>
+
+      {/* ── Info de librerías ───────────────────────────── */}
+      {/* <section className="control-group lib-info">
+        <h3>Librerías utilizadas</h3>
+        <ul>
+          <li><code>@react-three/fiber</code> — renderiza geometrías Three.js como JSX</li>
+          <li><code>@react-three/drei</code> — <code>OrbitControls</code>, <code>Float</code>, <code>Environment</code>, <code>ContactShadows</code></li>
+          <li><code>three</code> — motor 3D base: <code>THREE.Color</code>, geometrías, materiales</li>
+        </ul>
+        <p className="lib-note">
+          El personaje 3D es 100 % geometrías propias.<br />
+          Sin dependencias de texturas externas.
+        </p>
+      </section> */}
     </aside>
   )
 }
